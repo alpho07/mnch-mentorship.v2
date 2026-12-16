@@ -76,10 +76,38 @@ class EmoncCourseReview extends Page
         return ProgramModule::query()
             ->whereIn('program_id', $this->programIds())
             ->whereNull('parent_id')
-            ->with(['children' => fn ($q) => $q->withCount(['contents', 'quizzes'])])
-            ->withCount(['contents', 'quizzes'])
+            ->with([
+                'contents' => fn ($q) => $q->where('is_active', true),
+                'quizzes.questions' => fn ($q) => $q->where('is_active', true),
+                'children.contents' => fn ($q) => $q->where('is_active', true),
+                'children.quizzes.questions' => fn ($q) => $q->where('is_active', true),
+            ])
             ->orderBy('order_sequence')->orderBy('id')
             ->get();
+    }
+
+    /** How complete a module's content is: each expected section is either filled in or missing. */
+    public function progress(ProgramModule $m): array
+    {
+        $has = fn (string $type) => $m->contents->where('type', $type)->filter(fn ($c) => filled(trim(strip_tags((string) $c->content))) || filled($c->video_url))->isNotEmpty();
+
+        $checks = [
+            'Overview' => filled($m->description) || collect($m->objectives)->isNotEmpty(),
+            'Learning outcomes' => $has('expected_learning_outcome'),
+            'Introduction' => $has('introduction'),
+            'Case scenario' => $has('case_scenario'),
+            'Video' => $m->contents->where('type', 'video')->filter(fn ($c) => filled($c->video_url))->isNotEmpty(),
+            'Test questions' => $m->quizzes->flatMap->questions->isNotEmpty(),
+        ];
+
+        $done = count(array_filter($checks));
+
+        return [
+            'done' => $done,
+            'total' => count($checks),
+            'pct' => (int) round($done / count($checks) * 100),
+            'missing' => array_keys(array_filter($checks, fn ($v) => ! $v)),
+        ];
     }
 
     public function current(): ?ProgramModule

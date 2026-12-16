@@ -23,6 +23,11 @@
         .cr-list{display:flex;flex-direction:column;gap:.2rem;max-height:68vh;overflow-y:auto;padding-right:.15rem}
         .cr-mod{display:block;width:100%;text-align:left;padding:.65rem .8rem;border-radius:.7rem;font-size:.875rem;line-height:1.35;border:1px solid transparent;color:var(--cr-ink);transition:.15s}
         .cr-mod:hover{background:var(--cr-soft);border-color:var(--cr-line)}
+        .cr-bar{height:.4rem;border-radius:9999px;background:rgba(100,116,139,.25);overflow:hidden;margin-top:.45rem}
+        .cr-bar>i{display:block;height:100%;border-radius:9999px;transition:width .3s}
+        .cr-pct{float:right;font-size:.72rem;font-weight:700;opacity:.85}
+        .cr-hero .cr-bar{background:rgba(255,255,255,.25);height:.6rem;max-width:30rem;margin-top:.9rem}
+        .cr-hero .cr-bar>i{background:#fff}
         .cr-mod.on{background:var(--cr-accent);color:#fff;font-weight:600;box-shadow:0 4px 10px rgba(79,70,229,.3)}
         .cr-mod.sub{margin-left:1.1rem;width:calc(100% - 1.1rem);font-size:.8rem;color:var(--cr-mute);padding:.5rem .7rem}
         .cr-mod.sub.on{color:#fff}
@@ -87,9 +92,11 @@
             </button>
             <div x-show="open" x-cloak class="cr-list">
                 @foreach ($modules as $mod)
-                    <button type="button" wire:click="selectModule({{ $mod->id }})" class="cr-mod {{ $m->id === $mod->id ? 'on' : '' }}">{{ $mod->name }}</button>
+                    @php $pg = $this->progress($mod); @endphp
+                    <button type="button" wire:click="selectModule({{ $mod->id }})" class="cr-mod {{ $m->id === $mod->id ? 'on' : '' }}" title="{{ $pg['missing'] ? 'Missing: '.implode(', ', $pg['missing']) : 'Complete' }}"><span class="cr-pct">{{ $pg['pct'] }}%</span>{{ $mod->name }}<span class="cr-bar"><i style="width:{{ $pg['pct'] }}%;background:{{ $pg['pct'] >= 100 ? '#10b981' : ($pg['pct'] >= 50 ? '#f59e0b' : '#ef4444') }}"></i></span></button>
                     @foreach ($mod->children as $t)
-                        <button type="button" wire:click="selectModule({{ $t->id }})" class="cr-mod sub {{ $m->id === $t->id ? 'on' : '' }}">↳ {{ $t->name }}</button>
+                        @php $pt = $this->progress($t); @endphp
+                        <button type="button" wire:click="selectModule({{ $t->id }})" class="cr-mod sub {{ $m->id === $t->id ? 'on' : '' }}" title="{{ $pt['missing'] ? 'Missing: '.implode(', ', $pt['missing']) : 'Complete' }}"><span class="cr-pct">{{ $pt['pct'] }}%</span>↳ {{ $t->name }}<span class="cr-bar"><i style="width:{{ $pt['pct'] }}%;background:{{ $pt['pct'] >= 100 ? '#10b981' : ($pt['pct'] >= 50 ? '#f59e0b' : '#ef4444') }}"></i></span></button>
                     @endforeach
                 @endforeach
             </div>
@@ -100,7 +107,11 @@
             <div class="cr-hero">
                 @if ($m->parent)<small>{{ $m->parent->name }}</small>@else<small>EmONC MODULE</small>@endif
                 <h2>{{ $m->name }}</h2>
-                <p>This is what a mentee sees, in the same order. Click a section to open it.@if ($canEdit) Use <b>Edit</b> to change a section and the arrows to reorder.@endif</p>
+                @php $cp = $this->progress($m); @endphp
+                <div style="font-size:.85rem;font-weight:600">Content complete: {{ $cp['done'] }} of {{ $cp['total'] }} sections ({{ $cp['pct'] }}%)</div>
+                <div class="cr-bar"><i style="width:{{ $cp['pct'] }}%"></i></div>
+                @if ($cp['missing'])<div style="font-size:.78rem;opacity:.9;margin-top:.5rem">Still missing: {{ implode(', ', $cp['missing']) }}</div>@endif
+                <p style="margin-top:.9rem">This is what a mentee sees, in the same order. Click a section to open it.@if ($canEdit) Use <b>Edit</b> to change a section and the arrows to reorder.@endif</p>
             </div>
 
             <div class="cr-stack">
