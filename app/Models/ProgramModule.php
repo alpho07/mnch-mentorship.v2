@@ -74,6 +74,11 @@ class ProgramModule extends Model
             ->orderBy('order_sequence');
     }
 
+    public function rubrics(): HasMany
+    {
+        return $this->hasMany(ModuleRubric::class, 'program_module_id')->orderBy('order_sequence');
+    }
+
     public function classModules(): HasMany
     {
         return $this->hasMany(ClassModule::class, 'program_module_id');

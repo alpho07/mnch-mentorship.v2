@@ -75,6 +75,9 @@
         .cr-meta{display:flex;flex-wrap:wrap;gap:.5rem}
         .cr-video{aspect-ratio:16/9;width:100%;max-width:44rem;border-radius:.9rem;overflow:hidden;border:1px solid var(--cr-line);background:#000}
         .cr-empty{padding:1.2rem;text-align:center;font-size:.88rem;color:var(--cr-mute);border:2px dashed var(--cr-line);border-radius:.9rem}
+        .cr-eq{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.5rem;list-style:none}
+        .cr-eq li{padding:.5rem .75rem;border:1px solid var(--cr-line);background:var(--cr-card);border-radius:.6rem;font-size:.88rem}
+        .cr-sub{font-weight:700;font-size:.85rem;margin-bottom:.1rem}
         .cr-add{align-self:flex-start}
         @media(max-width:640px){.cr-head{padding:.95rem 1rem}.cr-body{padding:1rem}.cr-item-head{flex-wrap:wrap}.cr-opts,.cr-expl{margin-left:0}.cr-hero{padding:1.2rem}}
     </style>
@@ -216,6 +219,72 @@
                 @empty
                     <div class="cr-empty">No pre/post test set up for this module.</div>
                 @endforelse
+
+                {{-- Rubric definition --}}
+                @foreach ($m->rubrics as $rb)
+                    @php $items = $rb->items->where('is_active', true)->values(); @endphp
+                    <section class="cr-sec" style="border-left-color:#0d9488" x-data="{ o: false }">
+                        <button type="button" class="cr-head" @click="o = !o">
+                            <span class="cr-step" style="background:#0d9488">{{ ++$n }}</span>
+                            <span class="cr-title">Rubric definition</span>
+                            <span class="cr-badge hidden sm:inline-block">{{ $rb->title }}</span>
+                            <span class="cr-badge">{{ $items->count() }} items</span>
+                            <span class="cr-chev" x-text="o ? '▲' : '▼'"></span>
+                        </button>
+                        <div x-show="o" x-collapse x-cloak class="cr-body">
+                            <div class="cr-item-head" style="margin-bottom:0">
+                                <div style="flex:1">
+                                    <div class="cr-item-title">{{ $rb->title }}</div>
+                                    @if ($rb->description)<div class="cr-text" style="color:var(--cr-mute)">{{ $rb->description }}</div>@endif
+                                </div>
+                                @if ($canEdit)<div class="cr-tools">{{ ($this->editRubricAction)(['id' => $rb->id]) }}</div>@endif
+                            </div>
+                            <div class="cr-meta">
+                                <span class="cr-badge">Total marks: {{ $rb->total_marks }}</span>
+                                <span class="cr-badge">Pass mark: {{ $rb->pass_marks }} ({{ rtrim(rtrim((string) $rb->pass_percentage, '0'), '.') }}%)</span>
+                            </div>
+
+                            @if ($rb->case_scenario)
+                                <div class="cr-item"><div class="cr-sub">Scenario and task</div><div class="cr-text">{!! P::fmt($rb->case_scenario) !!}</div></div>
+                            @endif
+
+                            <div>
+                                <div class="cr-sub" style="margin-bottom:.6rem">Checklist (Yes = 1, No = 0)</div>
+                                <div style="display:flex;flex-direction:column;gap:.6rem">
+                                    @foreach ($items as $i => $it)
+                                        <div class="cr-item" wire:key="ri-{{ $it->id }}" style="padding:.8rem 1rem">
+                                            <div class="cr-item-head" style="margin-bottom:0">
+                                                <span class="cr-q-num" style="background:#ccfbf1;color:#115e59">{{ $i + 1 }}</span>
+                                                <div style="flex:1">
+                                                    <div class="cr-text" style="font-weight:600">{{ $it->description }}</div>
+                                                    @if ($it->guidance)<div class="cr-text" style="font-size:.82rem;color:var(--cr-mute)">Assessor note: {{ $it->guidance }}</div>@endif
+                                                </div>
+                                                @if ($canEdit)
+                                                <div class="cr-tools">
+                                                    <button class="cr-mini" wire:click="move('rubric_item', {{ $it->id }}, 'up')" @disabled($i === 0) title="Move up">↑</button>
+                                                    <button class="cr-mini" wire:click="move('rubric_item', {{ $it->id }}, 'down')" @disabled($i === $items->count() - 1) title="Move down">↓</button>
+                                                    {{ ($this->editRubricItemAction)(['id' => $it->id]) }}
+                                                    <button class="cr-mini del" wire:click="deleteRubricItem({{ $it->id }})" wire:confirm="Remove this checklist item? The rubric total will change." title="Remove">✕</button>
+                                                </div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                @if ($canEdit)<div class="cr-add" style="margin-top:.8rem">{{ ($this->editRubricItemAction)(['rubric' => $rb->id])->label('Add a checklist item')->icon('heroicon-o-plus')->outlined() }}</div>@endif
+                            </div>
+
+                            @if (collect($rb->equipment_supplies)->isNotEmpty())
+                                <div><div class="cr-sub" style="margin-bottom:.6rem">Equipment and supplies</div>
+                                    <ul class="cr-eq">@foreach ($rb->equipment_supplies as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+                            @endif
+                            @if (collect($rb->debrief_questions)->isNotEmpty())
+                                <div><div class="cr-sub" style="margin-bottom:.6rem">Debrief questions</div>
+                                    <ol class="cr-obj">@foreach ($rb->debrief_questions as $d)<li>{{ $d }}</li>@endforeach</ol></div>
+                            @endif
+                        </div>
+                    </section>
+                @endforeach
             </div>
         </div>
     </div>

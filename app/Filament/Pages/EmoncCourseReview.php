@@ -2,11 +2,13 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\ModuleRubric;
 use App\Models\Program;
 use App\Models\ProgramModule;
 use App\Models\ProgramModuleContent;
 use App\Models\ProgramModuleQuiz;
 use App\Models\QuizQuestion;
+use App\Models\RubricItem;
 use App\Support\ProgramArea;
 use Filament\Actions\Action;
 use Filament\Forms;
@@ -78,8 +80,10 @@ class EmoncCourseReview extends Page
             ->whereNull('parent_id')
             ->with([
                 'contents' => fn ($q) => $q->where('is_active', true),
+                'rubrics.items' => fn ($q) => $q->where('is_active', true),
                 'quizzes.questions' => fn ($q) => $q->where('is_active', true),
                 'children.contents' => fn ($q) => $q->where('is_active', true),
+                'children.rubrics.items' => fn ($q) => $q->where('is_active', true),
                 'children.quizzes.questions' => fn ($q) => $q->where('is_active', true),
             ])
             ->orderBy('order_sequence')->orderBy('id')
@@ -97,6 +101,7 @@ class EmoncCourseReview extends Page
             'Introduction' => $has('introduction'),
             'Case scenario' => $has('case_scenario'),
             'Video' => $m->contents->where('type', 'video')->filter(fn ($c) => filled($c->video_url))->isNotEmpty(),
+            'Rubric' => $m->rubrics->flatMap->items->isNotEmpty(),
             'Test questions' => $m->quizzes->flatMap->questions->isNotEmpty(),
         ];
 
@@ -118,7 +123,7 @@ class EmoncCourseReview extends Page
 
         return ProgramModule::query()
             ->whereIn('program_id', $this->programIds())
-            ->with(['parent', 'contents', 'quizzes.questions.options', 'activities'])
+            ->with(['parent', 'contents', 'quizzes.questions.options', 'activities', 'rubrics.items' => fn ($q) => $q->where('is_active', true)])
             ->find($this->moduleId);
     }
 
@@ -180,6 +185,7 @@ class EmoncCourseReview extends Page
         [$model, $scope] = match ($kind) {
             'content' => [ProgramModuleContent::class, fn ($r) => ['program_module_id', $r->program_module_id]],
             'question' => [QuizQuestion::class, fn ($r) => ['program_module_quiz_id', $r->program_module_quiz_id]],
+            'rubric_item' => [RubricItem::class, fn ($r) => ['module_rubric_id', $r->module_rubric_id]],
             default => abort(404),
         };
 
@@ -189,6 +195,7 @@ class EmoncCourseReview extends Page
         DB::transaction(function () use ($model, $col, $val, $record, $direction, $kind) {
             $siblings = $model::where($col, $val)
                 ->when($kind === 'content', fn ($q) => $q->where('type', $record->type))
+                ->when($kind === 'rubric_item', fn ($q) => $q->where('is_active', true))
                 ->orderBy('order_sequence')->orderBy('id')->get()->values();
 
             $i = $siblings->search(fn ($s) => $s->id === $record->id);
@@ -358,6 +365,107 @@ class EmoncCourseReview extends Page
                 });
                 $this->saved('Question saved');
             });
+    }
+
+    public function editRubricAction(): Action
+    {
+        return Action::make('editRubric')
+            ->label('Edit rubric')->icon('heroicon-o-pencil-square')->color('primary')->size('sm')
+            ->modalHeading('Edit rubric definition')
+            ->modalDescription('The checklist items are edited separately below. Total marks follow the number of checklist items.')
+            ->slideOver()->modalWidth('3xl')
+            ->fillForm(function (array $arguments) {
+                $r = ModuleRubric::findOrFail($arguments['id']);
+
+                return [
+                    'title' => $r->title,
+                    'description' => $r->description,
+                    'case_scenario' => $r->case_scenario,
+                    'pass_marks' => $r->pass_marks,
+                    'equipment' => collect($r->equipment_supplies ?? [])->map(fn ($t) => ['text' => $t])->all(),
+                    'debrief' => collect($r->debrief_questions ?? [])->map(fn ($t) => ['text' => $t])->all(),
+                ];
+            })
+            ->form([
+                Forms\Components\TextInput::make('title')->label('Rubric title')->required()->maxLength(255),
+                Forms\Components\Textarea::make('description')->label('What this rubric assesses')->rows(3),
+                Forms\Components\Textarea::make('case_scenario')->label('Scenario and task given to the mentee')->rows(6),
+                Forms\Components\TextInput::make('pass_marks')->label('Pass mark (number of items the mentee must get right)')->numeric()->minValue(0)->required(),
+                Forms\Components\Repeater::make('equipment')->label('Equipment and supplies')
+                    ->schema([Forms\Components\TextInput::make('text')->hiddenLabel()->required()])
+                    ->reorderableWithButtons()->addActionLabel('Add an item')->defaultItems(0),
+                Forms\Components\Repeater::make('debrief')->label('Debrief questions')
+                    ->schema([Forms\Components\Textarea::make('text')->hiddenLabel()->rows(2)->required()])
+                    ->reorderableWithButtons()->addActionLabel('Add a question')->defaultItems(0),
+            ])
+            ->action(function (array $data, array $arguments) {
+                $this->guard();
+                $r = ModuleRubric::findOrFail($arguments['id']);
+                $r->update([
+                    'title' => $data['title'],
+                    'description' => $data['description'],
+                    'case_scenario' => $data['case_scenario'],
+                    'pass_marks' => $data['pass_marks'],
+                    'equipment_supplies' => collect($data['equipment'] ?? [])->pluck('text')->filter()->values()->all(),
+                    'debrief_questions' => collect($data['debrief'] ?? [])->pluck('text')->filter()->values()->all(),
+                ]);
+                $this->syncRubricTotals($r);
+                $this->saved('Rubric saved');
+            });
+    }
+
+    public function editRubricItemAction(): Action
+    {
+        return Action::make('editRubricItem')
+            ->label('Edit')->icon('heroicon-o-pencil-square')->color('primary')->size('sm')
+            ->modalHeading(fn (array $arguments) => ! empty($arguments['id']) ? 'Edit checklist item' : 'Add a checklist item')
+            ->modalDescription('Each item is scored Yes (1) or No (0). Changing the number of items changes the rubric total.')
+            ->slideOver()->modalWidth('2xl')
+            ->fillForm(fn (array $arguments) => empty($arguments['id']) ? [] : RubricItem::findOrFail($arguments['id'])->only(['description', 'guidance']))
+            ->form([
+                Forms\Components\Textarea::make('description')->label('What the mentee must do')->rows(3)->required(),
+                Forms\Components\Textarea::make('guidance')->label('Note for the assessor (optional)')->rows(3),
+            ])
+            ->action(function (array $data, array $arguments) {
+                $this->guard();
+                if (! empty($arguments['id'])) {
+                    $item = RubricItem::findOrFail($arguments['id']);
+                    $item->update($data);
+                } else {
+                    $max = RubricItem::where('module_rubric_id', $arguments['rubric'])->max('order_sequence') ?? 0;
+                    $item = RubricItem::create($data + ['module_rubric_id' => $arguments['rubric'], 'order_sequence' => $max + 1, 'is_active' => true]);
+                }
+                $this->syncRubricTotals($item->rubric);
+                $this->saved('Checklist item saved');
+            });
+    }
+
+    public function deleteRubricItem(int $id): void
+    {
+        $this->guard();
+        $item = RubricItem::findOrFail($id);
+        $rubric = $item->rubric;
+        if ($item->responses()->exists()) {
+            $item->update(['is_active' => false]);
+            $msg = 'Assessors have already scored this item, so it was hidden instead of deleted';
+        } else {
+            $item->delete();
+            $msg = 'Checklist item removed';
+        }
+        $this->syncRubricTotals($rubric);
+        $this->saved($msg);
+    }
+
+    /** Total marks = number of active checklist items (1 mark each); keep pass mark within range. */
+    private function syncRubricTotals(ModuleRubric $r): void
+    {
+        $total = $r->items()->where('is_active', true)->count();
+        $pass = min((int) $r->pass_marks, $total);
+        $r->update([
+            'total_marks' => $total,
+            'pass_marks' => $pass,
+            'pass_percentage' => $total > 0 ? round($pass / $total * 100, 2) : 0,
+        ]);
     }
 
     public function deleteQuestion(int $id): void
