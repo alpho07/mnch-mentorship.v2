@@ -31,6 +31,9 @@ class Setting extends Model
      */
     public const PROGRAM_SCOPING_ENABLED = 'program_scoping_enabled';
 
+    /** Shows/hides the Curriculum → Course Review (EmONC) page. */
+    public const COURSE_REVIEW_ENABLED = 'course_review_enabled';
+
     public const BACKUP_SCHEDULE_ENABLED = 'backup_schedule_enabled';
 
     public const BACKUP_SCHEDULE_FREQUENCY = 'backup_schedule_frequency';

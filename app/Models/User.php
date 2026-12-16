@@ -38,6 +38,7 @@ class User extends Authenticatable implements FilamentUser
         'first_name',
         'middle_name',
         'last_name',
+        'name_display',
         'email',
         'id_number',
         'phone',
@@ -258,6 +259,24 @@ class User extends Authenticatable implements FilamentUser
 
         // Fallback: No name available
         return 'No name provided';
+    }
+
+    /** Name shown in the UI header/profile, per the user's own preference (first | last | both). */
+    public function getDisplayNameAttribute(): string
+    {
+        $first = trim($this->first_name ?? '');
+        $last = trim($this->last_name ?? '');
+
+        return match ($this->name_display) {
+            'first' => $first !== '' ? $first : $this->full_name,
+            'last' => $last !== '' ? $last : $this->full_name,
+            default => $this->full_name,
+        };
+    }
+
+    public function getFilamentName(): string
+    {
+        return $this->display_name;
     }
 
     // Relationships

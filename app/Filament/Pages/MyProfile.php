@@ -28,6 +28,7 @@ class MyProfile extends Page
     public string $first_name = '';
     public string $middle_name = '';
     public string $last_name = '';
+    public string $name_display = 'both';
     public string $email = '';
     public string $phone = '';
     public string $id_number = '';
@@ -43,6 +44,7 @@ class MyProfile extends Page
         $this->first_name  = $user->first_name  ?? '';
         $this->middle_name = $user->middle_name ?? '';
         $this->last_name   = $user->last_name   ?? '';
+        $this->name_display = $user->name_display ?: 'both';
         $this->email       = $user->email       ?? '';
         $this->phone       = $user->phone       ?? '';
         $this->id_number   = $user->id_number   ?? '';
@@ -53,6 +55,7 @@ class MyProfile extends Page
         $this->validate([
             'first_name' => 'required|string|max:255',
             'last_name'  => 'required|string|max:255',
+            'name_display' => 'required|in:first,last,both',
             'email'      => 'required|email|unique:users,email,' . auth()->id(),
             'phone'      => 'nullable|string|max:20',
             'id_number'  => 'nullable|string|max:50',
@@ -62,6 +65,7 @@ class MyProfile extends Page
             'first_name'  => $this->first_name,
             'middle_name' => $this->middle_name,
             'last_name'   => $this->last_name,
+            'name_display' => $this->name_display,
             'email'       => $this->email,
             'phone'       => $this->phone,
             'id_number'   => $this->id_number,

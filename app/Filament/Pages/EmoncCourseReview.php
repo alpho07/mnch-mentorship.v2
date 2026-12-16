@@ -42,7 +42,7 @@ class EmoncCourseReview extends Page
     {
         $user = auth()->user();
 
-        if (! $user) {
+        if (! $user || ! \App\Models\Setting::getBool(\App\Models\Setting::COURSE_REVIEW_ENABLED, true)) {
             return false;
         }
 

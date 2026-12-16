@@ -58,7 +58,7 @@ $statusColor  = $statusColors[$user->status] ?? '#6b7280';
     <div class="mp-hero">
         <div class="mp-avatar">{{ $initials }}</div>
         <div style="flex:1;min-width:0;">
-            <div class="mp-hero-name">{{ $user->full_name }}</div>
+            <div class="mp-hero-name">{{ $user->display_name }}</div>
             <div class="mp-hero-role">{{ $user->email }}</div>
             <div class="mp-hero-badges">
                 @foreach($roles as $role)
@@ -185,6 +185,15 @@ $statusColor  = $statusColors[$user->status] ?? '#6b7280';
                             <label class="mp-label">Last Name *</label>
                             <input class="mp-input" wire:model="last_name" type="text" placeholder="Last name">
                             @error('last_name') <div class="mp-error">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="mp-field">
+                            <label class="mp-label">Show my name as</label>
+                            <select class="mp-input" wire:model="name_display">
+                                <option value="both">First and last name</option>
+                                <option value="first">First name only</option>
+                                <option value="last">Last name only</option>
+                            </select>
+                            @error('name_display') <div class="mp-error">{{ $message }}</div> @enderror
                         </div>
                         <div class="mp-field">
                             <label class="mp-label">Email Address *</label>

@@ -65,6 +65,7 @@ class MentorshipSettings extends Page implements HasActions, HasForms, Tables\Co
             'chat_setup_button_enabled' => Setting::getBool(Setting::CHAT_SETUP_BUTTON_ENABLED),
             'mnchgpt_button_enabled' => Setting::getBool(Setting::MNCHGPT_BUTTON_ENABLED),
             'quick_setup_button_enabled' => Setting::getBool(Setting::QUICK_SETUP_BUTTON_ENABLED),
+            'course_review_enabled' => Setting::getBool(Setting::COURSE_REVIEW_ENABLED, true),
             'stall_reminder_enabled' => Setting::getBool(Setting::STALL_REMINDER_ENABLED, true),
             'stall_reminder_threshold_days' => Setting::getInt(Setting::STALL_REMINDER_THRESHOLD_DAYS, 7),
         ]);
@@ -164,6 +165,21 @@ class MentorshipSettings extends Page implements HasActions, HasForms, Tables\Co
                             }),
                     ])
                     ->columns(5),
+
+                Forms\Components\Section::make('Course Review (EmONC)')
+                    ->description('The page where reviewers read each module the way a mentee sees it and edit its questions, scenarios and notes (Curriculum → Course Review). Turn it off to hide the menu item and block the page.')
+                    ->icon('heroicon-o-academic-cap')
+                    ->schema([
+                        Forms\Components\Toggle::make('course_review_enabled')
+                            ->label('Enable Course Review menu')
+                            ->onColor('success')
+                            ->offColor('danger')
+                            ->live()
+                            ->afterStateUpdated(function (bool $state): void {
+                                Setting::setBool(Setting::COURSE_REVIEW_ENABLED, $state);
+                                Notification::make()->title($state ? 'Course Review enabled' : 'Course Review disabled')->success()->send();
+                            }),
+                    ]),
 
                 Forms\Components\Section::make('Stalled Mentorship Reminders')
                     ->description('Mentorships stuck in draft — no class created, no mentee enrolled, or mentees enrolled but no curriculum modules assigned — email the assigned mentor once they\'ve been inactive past this threshold. A mentorship won\'t be reminded again until another full threshold period has passed.')
