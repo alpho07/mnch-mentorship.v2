@@ -1120,3 +1120,15 @@ textarea.fi-input:focus,
     /* floating "N online" badge: bottom-right, out of the way of content and forms */
     #online-users-badge { left: auto !important; right: 12px !important; bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+
+/* ── Open select/dropdown must paint above the sections that follow it.
+      Sections are animated (motion.css), so each is its own stacking context; lift the one holding focus/an open panel. ── */
+.fi-section:focus-within,
+.fi-section:has(.fi-dropdown-panel:not([style*="display: none"])),
+.fi-section:has([aria-expanded="true"]) { position: relative; z-index: 50; }
+.fi-fo-select .choices__list--dropdown,
+.fi-dropdown-panel { z-index: 60; }
+
+/* ── Top bar (and its user-menu dropdown) always paints above page content */
+.fi-topbar { z-index: 45 !important; }
+.fi-topbar .fi-dropdown-panel { z-index: 60 !important; }

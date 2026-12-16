@@ -8,13 +8,13 @@ $subcounty = $user->facility?->subcounty?->name ?? $user->subcounties->first()?-
 $county    = $user->facility?->subcounty?->county?->name ?? $user->counties->first()?->name;
 $dept      = $user->department?->name;
 $cadre     = $user->cadre?->name;
-$initials  = strtoupper(substr($user->first_name ?? 'U', 0, 1) . substr($user->last_name ?? '', 0, 1));
+$initials  = collect(preg_split('/\s+/', trim($user->display_name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: 'U';
 $statusColors = ['active'=>'#16a34a','inactive'=>'#6b7280','suspended'=>'#dc2626','trainee'=>'#d97706'];
 $statusColor  = $statusColors[$user->status] ?? '#6b7280';
 @endphp
 
 <style>
-.mp-wrap{width:100%;max-width:none;margin:0;font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif;}
+.mp-wrap{position:relative;z-index:0;width:100%;max-width:none;margin:0;font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif;}
 .mp-hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 45%,#2563eb 100%);border-radius:20px;padding:32px;display:flex;align-items:center;gap:28px;margin-bottom:24px;box-shadow:0 8px 32px rgba(15,23,42,.35);}
 .mp-avatar{width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;color:#fff;border:3px solid rgba(255,255,255,.35);flex-shrink:0;}
 .mp-hero-name{font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;}
@@ -33,6 +33,13 @@ $statusColor  = $statusColors[$user->status] ?? '#6b7280';
 @media(max-width:600px){.mp-body{padding:20px;}.mp-hero{padding:22px;gap:16px;}}
 .mp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;}
 @media(max-width:1000px){.mp-grid{grid-template-columns:1fr 1fr;}}
+.mp-seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.mp-seg label{cursor:pointer}
+.mp-seg input{position:absolute;opacity:0;pointer-events:none}
+.mp-seg span{display:inline-block;padding:9px 16px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font-size:13px;font-weight:600;color:#334155;transition:all .15s}
+.dark .mp-seg span{background:#0f172a;border-color:#334155;color:#e2e8f0}
+.mp-seg input:checked+span{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.35)}
+.mp-seg input:focus-visible+span{outline:2px solid #93c5fd;outline-offset:2px}
 .mp-pref{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 18px;margin-bottom:24px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:12px;}
 .dark .mp-pref{background:#172554;border-color:#1e40af;}
 @media(max-width:600px){.mp-grid{grid-template-columns:1fr;}}
@@ -97,11 +104,11 @@ $statusColor  = $statusColors[$user->status] ?? '#6b7280';
                         <div style="font-weight:700;font-size:14px">Display name</div>
                         <div style="font-size:12px;color:#6b7280">Choose how your name appears at the top of the system.</div>
                     </div>
-                    <select class="mp-input" style="width:auto;min-width:14rem" wire:model.live="name_display" wire:change="saveNameDisplay($event.target.value)">
-                        <option value="both">First and last name</option>
-                        <option value="first">First name only</option>
-                        <option value="last">Last name only</option>
-                    </select>
+                    <div class="mp-seg">
+                        @foreach (['both' => 'First and last name', 'first' => 'First name only', 'last' => 'Last name only'] as $v => $l)
+                            <label wire:click="saveNameDisplay('{{ $v }}')"><input type="radio" name="nd_view" value="{{ $v }}" @checked($name_display === $v)><span>{{ $l }}</span></label>
+                        @endforeach
+                    </div>
                 </div>
                 <div class="mp-section-title">Personal Information</div>
                 <div class="mp-grid" style="margin-bottom:24px;">
@@ -203,11 +210,11 @@ $statusColor  = $statusColors[$user->status] ?? '#6b7280';
                         </div>
                         <div class="mp-field">
                             <label class="mp-label">Show my name as</label>
-                            <select class="mp-input" wire:model="name_display">
-                                <option value="both">First and last name</option>
-                                <option value="first">First name only</option>
-                                <option value="last">Last name only</option>
-                            </select>
+                            <div class="mp-seg">
+                                @foreach (['both' => 'First and last name', 'first' => 'First name only', 'last' => 'Last name only'] as $v => $l)
+                                    <label><input type="radio" name="nd_edit" value="{{ $v }}" wire:model="name_display"><span>{{ $l }}</span></label>
+                                @endforeach
+                            </div>
                             @error('name_display') <div class="mp-error">{{ $message }}</div> @enderror
                         </div>
                         <div class="mp-field">
