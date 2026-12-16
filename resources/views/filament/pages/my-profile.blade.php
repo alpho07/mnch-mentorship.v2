@@ -14,7 +14,7 @@ $statusColor  = $statusColors[$user->status] ?? '#6b7280';
 @endphp
 
 <style>
-.mp-wrap{max-width:860px;margin:0 auto;font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif;}
+.mp-wrap{width:100%;max-width:none;margin:0;font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif;}
 .mp-hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 45%,#2563eb 100%);border-radius:20px;padding:32px;display:flex;align-items:center;gap:28px;margin-bottom:24px;box-shadow:0 8px 32px rgba(15,23,42,.35);}
 .mp-avatar{width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;color:#fff;border:3px solid rgba(255,255,255,.35);flex-shrink:0;}
 .mp-hero-name{font-size:22px;font-weight:700;color:#fff;margin-bottom:4px;}
@@ -29,8 +29,12 @@ $statusColor  = $statusColors[$user->status] ?? '#6b7280';
 .mp-tab.active{color:#2563eb;border-bottom-color:#2563eb;background:#fff;}
 .dark .mp-tab.active{background:#1e293b;color:#60a5fa;border-bottom-color:#60a5fa;}
 .mp-tab:hover:not(.active){color:#374151;background:#f1f5f9;}
-.mp-body{padding:28px;}
-.mp-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.mp-body{padding:32px 36px;}
+@media(max-width:600px){.mp-body{padding:20px;}.mp-hero{padding:22px;gap:16px;}}
+.mp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;}
+@media(max-width:1000px){.mp-grid{grid-template-columns:1fr 1fr;}}
+.mp-pref{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 18px;margin-bottom:24px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:12px;}
+.dark .mp-pref{background:#172554;border-color:#1e40af;}
 @media(max-width:600px){.mp-grid{grid-template-columns:1fr;}}
 .mp-field{display:flex;flex-direction:column;gap:4px;}
 .mp-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#6b7280;}
@@ -88,6 +92,17 @@ $statusColor  = $statusColors[$user->status] ?? '#6b7280';
 
             {{-- ── View Profile ──────────────────────────────────────────── --}}
             @if($activeTab === 'view')
+                <div class="mp-pref">
+                    <div style="flex:1;min-width:14rem">
+                        <div style="font-weight:700;font-size:14px">Display name</div>
+                        <div style="font-size:12px;color:#6b7280">Choose how your name appears at the top of the system.</div>
+                    </div>
+                    <select class="mp-input" style="width:auto;min-width:14rem" wire:model.live="name_display" wire:change="saveNameDisplay($event.target.value)">
+                        <option value="both">First and last name</option>
+                        <option value="first">First name only</option>
+                        <option value="last">Last name only</option>
+                    </select>
+                </div>
                 <div class="mp-section-title">Personal Information</div>
                 <div class="mp-grid" style="margin-bottom:24px;">
                     <div class="mp-field">

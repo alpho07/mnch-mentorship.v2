@@ -50,6 +50,22 @@ class MyProfile extends Page
         $this->id_number   = $user->id_number   ?? '';
     }
 
+    public function getMaxContentWidth(): \Filament\Support\Enums\MaxWidth|string|null
+    {
+        return \Filament\Support\Enums\MaxWidth::Full;
+    }
+
+    public function saveNameDisplay(string $value): void
+    {
+        if (! in_array($value, ['first', 'last', 'both'], true)) {
+            return;
+        }
+        $this->name_display = $value;
+        auth()->user()->update(['name_display' => $value]);
+        Notification::make()->success()->title('Display name updated.')->send();
+        $this->redirect(static::getUrl());
+    }
+
     public function updateProfile(): void
     {
         $this->validate([
