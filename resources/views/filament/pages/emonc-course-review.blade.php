@@ -96,10 +96,10 @@
             <div x-show="open" x-cloak class="cr-list">
                 @foreach ($modules as $mod)
                     @php $pg = $this->progress($mod); @endphp
-                    <button type="button" wire:click="selectModule({{ $mod->id }})" class="cr-mod {{ $m->id === $mod->id ? 'on' : '' }}" title="{{ $pg['missing'] ? 'Missing: '.implode(', ', $pg['missing']) : 'Complete' }}"><span class="cr-pct">{{ $pg['pct'] }}%</span>{{ $mod->name }}<span class="cr-bar"><i style="width:{{ $pg['pct'] }}%;background:{{ $pg['pct'] >= 100 ? '#10b981' : ($pg['pct'] >= 50 ? '#f59e0b' : '#ef4444') }}"></i></span></button>
+                    <button type="button" wire:click="selectModule({{ $mod->id }})" class="cr-mod {{ $m->id === $mod->id ? 'on' : '' }}" title="{{ $pg['missing'] ? 'Missing: '.implode(', ', $pg['missing']) : 'Complete' }}">{{ $mod->name }}<span class="cr-bar"><i style="width:{{ $pg['pct'] }}%;background:{{ $pg['pct'] >= 100 ? '#10b981' : ($pg['pct'] >= 50 ? '#f59e0b' : '#ef4444') }}"></i></span></button>
                     @foreach ($mod->children as $t)
                         @php $pt = $this->progress($t); @endphp
-                        <button type="button" wire:click="selectModule({{ $t->id }})" class="cr-mod sub {{ $m->id === $t->id ? 'on' : '' }}" title="{{ $pt['missing'] ? 'Missing: '.implode(', ', $pt['missing']) : 'Complete' }}"><span class="cr-pct">{{ $pt['pct'] }}%</span>↳ {{ $t->name }}<span class="cr-bar"><i style="width:{{ $pt['pct'] }}%;background:{{ $pt['pct'] >= 100 ? '#10b981' : ($pt['pct'] >= 50 ? '#f59e0b' : '#ef4444') }}"></i></span></button>
+                        <button type="button" wire:click="selectModule({{ $t->id }})" class="cr-mod sub {{ $m->id === $t->id ? 'on' : '' }}" title="{{ $pt['missing'] ? 'Missing: '.implode(', ', $pt['missing']) : 'Complete' }}">↳ {{ $t->name }}<span class="cr-bar"><i style="width:{{ $pt['pct'] }}%;background:{{ $pt['pct'] >= 100 ? '#10b981' : ($pt['pct'] >= 50 ? '#f59e0b' : '#ef4444') }}"></i></span></button>
                     @endforeach
                 @endforeach
             </div>
@@ -111,7 +111,7 @@
                 @if ($m->parent)<small>{{ $m->parent->name }}</small>@else<small>EmONC MODULE</small>@endif
                 <h2>{{ $m->name }}</h2>
                 @php $cp = $this->progress($m); @endphp
-                <div style="font-size:.85rem;font-weight:600">Content complete: {{ $cp['done'] }} of {{ $cp['total'] }} sections ({{ $cp['pct'] }}%)</div>
+                <div style="font-size:.85rem;font-weight:600">Content complete: {{ $cp['done'] }} of {{ $cp['total'] }} sections</div>
                 <div class="cr-bar"><i style="width:{{ $cp['pct'] }}%"></i></div>
                 @if ($cp['missing'])<div style="font-size:.78rem;opacity:.9;margin-top:.5rem">Still missing: {{ implode(', ', $cp['missing']) }}</div>@endif
                 <p style="margin-top:.9rem">This is what a mentee sees, in the same order. Click a section to open it.@if ($canEdit) Use <b>Edit</b> to change a section and the arrows to reorder.@endif</p>
