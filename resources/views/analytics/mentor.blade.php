@@ -102,7 +102,6 @@
 </div>
 </section>
 
-@auth
 <section aria-labelledby="mx-h" x-data="{ page: 0, size: 10, rows: @js($rows), get pages() { return Math.max(1, Math.ceil(this.rows.length / this.size)) }, get shown() { return this.rows.slice(this.page * this.size, this.page * this.size + this.size) } }">
 @include('analytics.partials.sec', ['n' => 5, 'id' => 'mx-h', 'title' => 'Mentor performance matrix'])
 <article class="card rise" style="padding:24px">
@@ -130,14 +129,4 @@
 </div>
 </article>
 </section>
-@else
-<section aria-labelledby="mx-h">
-@include('analytics.partials.sec', ['n' => 5, 'id' => 'mx-h', 'title' => 'Mentor performance matrix'])
-<article class="card rise" style="padding:40px;text-align:center">
-<div style="font-weight:600">Log in to view the mentor performance matrix</div>
-<p class="muted">Individual mentor activity is only shown to signed-in users.</p>
-<a class="btn btn-ghost" href="{{ route('analytics.dashboard.mentor-matrix', request()->query()) }}">Log in</a>
-</article>
-</section>
-@endauth
 @endsection

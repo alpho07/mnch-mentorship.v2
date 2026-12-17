@@ -183,6 +183,12 @@ Route::prefix('analytics/dashboard')->name('analytics.dashboard.')->group(functi
             ]);
         }
 
+        // Mentor analytics names individual mentors, so unlike the other modes
+        // it needs a login (legacy view included). guest() remembers the URL.
+        if ($request->get('mode') === 'mentor' && ! $request->user()) {
+            return redirect()->guest(route('login'));
+        }
+
         // ?legacy=1 keeps the previous dashboard reachable during the roll-out.
         if ($request->boolean('legacy')) {
             return app(AnalyticsDashboardController::class)->index($request);
@@ -190,14 +196,6 @@ Route::prefix('analytics/dashboard')->name('analytics.dashboard.')->group(functi
 
         return app(\App\Http\Controllers\Analytics\DashboardController::class)->show($request);
     })->name('index');
-
-    // Login link for the mentor performance matrix: `auth` remembers this URL,
-    // so after signing in the visitor lands back on the matrix.
-    Route::get('/mentor-matrix', function (Request $request) {
-        $query = ['mode' => 'mentor'] + $request->query();
-
-        return redirect(route('analytics.dashboard.index', $query).'#mx-h');
-    })->middleware('auth')->name('mentor-matrix');
 
     // The same brief as a PDF, for circulation.
     Route::get('/executive-brief.pdf', function () {
