@@ -191,6 +191,14 @@ Route::prefix('analytics/dashboard')->name('analytics.dashboard.')->group(functi
         return app(\App\Http\Controllers\Analytics\DashboardController::class)->show($request);
     })->name('index');
 
+    // Login link for the mentor performance matrix: `auth` remembers this URL,
+    // so after signing in the visitor lands back on the matrix.
+    Route::get('/mentor-matrix', function (Request $request) {
+        $query = ['mode' => 'mentor'] + $request->query();
+
+        return redirect(route('analytics.dashboard.index', $query).'#mx-h');
+    })->middleware('auth')->name('mentor-matrix');
+
     // The same brief as a PDF, for circulation.
     Route::get('/executive-brief.pdf', function () {
         $brief = app(\App\Services\ExecutiveBriefService::class)->build();

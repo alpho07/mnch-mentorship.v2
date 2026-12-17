@@ -80,6 +80,21 @@ class AnalyticsDashboardTest extends TestCase
         $this->get('/analytics/dashboard?mode=mentor&level=AP')->assertOk()->assertSeeText('3 of 53 live classes');
     }
 
+    public function test_mentor_matrix_requires_login(): void
+    {
+        $this->get('/analytics/dashboard?mode=mentor')->assertOk()
+            ->assertSeeText('Log in to view the mentor performance matrix')
+            ->assertDontSeeText('Active classes — mentor activity')
+            ->assertDontSee('rows: ', false);
+
+        $this->get('/analytics/dashboard/mentor-matrix?county=Vihiga')->assertRedirect(route('login'));
+
+        $this->actingAs(\App\Models\User::factory()->create())
+            ->get('/analytics/dashboard?mode=mentor')->assertOk()
+            ->assertSeeText('Active classes — mentor activity')
+            ->assertDontSeeText('Log in to view the mentor performance matrix');
+    }
+
     public function test_each_assessed_facility_is_counted_once(): void
     {
         $html = $this->get('/analytics/dashboard?mode=assessment')->assertOk()

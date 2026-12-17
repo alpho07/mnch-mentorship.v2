@@ -419,7 +419,7 @@
     </div>
 </div>
 
-{{-- ── MENTOR MATRIX ────────────────────────────────────────────────────────── --}}
+{{-- ── MENTOR MATRIX ────────────────────────────────────────────────────────── --}}@auth
 <div class="dash-section" data-aos="fade-up">
     <div class="section-title"><i class="fas fa-table"></i> Mentor Performance Matrix</div>
     <div class="chart-card">
@@ -515,8 +515,22 @@
     </div>
 </div>
 
+@else
+<div class="dash-section">
+    <div class="section-title"><i class="fas fa-table"></i> Mentor Performance Matrix</div>
+    <div class="chart-card">
+        <div style="padding:3rem;text-align:center;">
+            <p>Log in to view the mentor performance matrix.</p>
+            <a href="{{ route('analytics.dashboard.mentor-matrix', request()->query()) }}" class="mf-clear" style="display:inline-flex;">Log in</a>
+        </div>
+    </div>
+</div>
+@endauth
+
 <script type="application/json" id="mentor-chart-data">@json($mentorCharts)</script>
+@auth
 <script type="application/json" id="mentor-matrix-data">@json(array_values($mentorMatrix))</script>
+@endauth
 
 <script>
 (function () {
