@@ -779,6 +779,7 @@
                                 x-on:submit.prevent="uploadFailed = false; uploadVideoForm($event.target, () => { uploading = true; uploadPct = 0; }, (pct) => { uploadPct = pct; }, () => { window.location.reload(); }, () => { uploading = false; uploadFailed = true; })"
                             >
                                 @csrf
+                                <input type="hidden" name="video_input_type" value="link">
                                 {{-- How-to guide: recording is done on the mentee's phone, so we
                                      ask for a shareable link rather than a direct file upload. --}}
                                 <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4" x-data="{ guideOpen: false }">
@@ -795,7 +796,7 @@
                                     </ol>
                                 </div>
                                 <div>
-                                    <input type="url" name="hands_on_video_link" placeholder="https://drive.google.com/..." required
+                                    <input type="text" inputmode="url" name="hands_on_video_link" placeholder="https://drive.google.com/..." required
                                            class="block w-full rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:border-brand-500 focus:ring-brand-500 px-4 py-2.5">
                                     <p class="text-xs text-slate-400 mt-1.5">Google Drive, YouTube, Vimeo, or any direct video link</p>
                                 </div>

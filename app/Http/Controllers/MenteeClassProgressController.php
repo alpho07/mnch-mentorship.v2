@@ -520,15 +520,22 @@ class MenteeClassProgressController extends Controller
         $inputType = $request->input('video_input_type', 'file');
 
         if ($inputType === 'link') {
+            // Deliberately lenient for now: any pasted text is accepted.
             $request->validate([
-                'hands_on_video_link' => ['required', 'url', 'max:2048'],
+                'hands_on_video_link' => ['required', 'string', 'max:2000'],
             ]);
+
+            // Always store a web address: the value is later used as a clickable link.
+            $link = trim($request->input('hands_on_video_link'));
+            if (! preg_match('#^https?://#i', $link)) {
+                $link = 'https://'.$link;
+            }
 
             $this->deleteStoredVideo($progress);
 
             $progress->update([
                 'hands_on_video_path' => null,
-                'hands_on_video_url' => $request->input('hands_on_video_link'),
+                'hands_on_video_url' => $link,
             ]);
 
             return back()->with('success', 'Hands-on video link saved successfully.');
