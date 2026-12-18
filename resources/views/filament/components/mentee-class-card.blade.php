@@ -184,7 +184,9 @@ $isOpen = $defaultOpen ?? true;
                             @elseif($mod['started_at'])
                                 <div class="md-module-desc">Started {{ $mod['started_at'] }}</div>
                             @endif
-                            @if($mod['prev_class'])
+                            @if($mod['previous_mentor'])
+                                <div class="md-module-desc" style="color:#7c3aed;">Previously attended this class under {{ $mod['previous_mentor'] }}</div>
+                            @elseif($mod['prev_class'])
                                 <div class="md-module-desc" style="color:#7c3aed;">Previously completed in another class</div>
                             @endif
                         </div>
@@ -198,7 +200,10 @@ $isOpen = $defaultOpen ?? true;
                         @endif
 
                         {{-- Status / CTA --}}
-                        @if($mod['attendance_open'] && !$mod['confirmed'])
+                        @if($mod['attendance_open'] && !$mod['confirmed'] && $mod['previous_mentor'])
+                            <button type="button" disabled class="md-attend-btn"
+                                    style="background:#cbd5e1;color:#64748b;cursor:not-allowed;box-shadow:none;">✓ Attend</button>
+                        @elseif($mod['attendance_open'] && !$mod['confirmed'])
                             <a href="{{ route('module.attend', ['token' => $mod['attendance_token']]) }}"
                                class="md-attend-btn" target="_blank">✓ Attend</a>
                         @elseif($mod['confirmed'] && $progStatus !== 'completed')

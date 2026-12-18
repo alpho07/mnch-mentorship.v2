@@ -163,6 +163,12 @@ class MenteeDashboard extends Page
             ->groupBy('class_module_id')
             ->map(fn ($group) => $group->sortByDesc('assessed_at')->first());
 
+        // Modules already attended in an earlier class — their attendance buttons are disabled.
+        $previousMentors = app(\App\Services\PreviousAttendance::class)->mentorsByModule(
+            $user->id,
+            $participants->flatMap(fn (ClassParticipant $p) => $p->mentorshipClass?->classModules ?? [])
+        );
+
         // ── 4. Build per-enrollment data ─────────────────────────────────────
         $allModules = collect();
         $globalCompleted = 0;
@@ -175,7 +181,7 @@ class MenteeDashboard extends Page
         $activeClasses = 0;
 
         $this->enrollments = $participants->map(function (ClassParticipant $p) use (
-            $confirmedModuleIds, $rubricScoresByModule, &$globalCompleted, &$globalInProgress, &$globalNotStarted,
+            $confirmedModuleIds, $rubricScoresByModule, $previousMentors, &$globalCompleted, &$globalInProgress, &$globalNotStarted,
             &$globalExempted, &$globalPendingAttend, &$globalAttended,
             &$completedClasses, &$activeClasses, &$allModules
         ) {
@@ -186,7 +192,7 @@ class MenteeDashboard extends Page
             $progressMap = $p->moduleProgress->keyBy('class_module_id');
 
             $modules = ($class?->classModules ?? collect())->map(function (ClassModule $m) use (
-                $confirmedModuleIds, $progressMap, $rubricScoresByModule
+                $confirmedModuleIds, $progressMap, $rubricScoresByModule, $previousMentors
             ) {
                 $prog = $progressMap->get($m->id);
                 $progStatus = $prog?->status ?? 'not_started';
@@ -208,6 +214,7 @@ class MenteeDashboard extends Page
                     'module_status' => $m->status, // class_module status
                     'progress_status' => $progStatus, // mentee progress
                     'confirmed' => $confirmed,
+                    'previous_mentor' => $previousMentors[$m->id] ?? null,
                     'attendance_open' => (bool) $m->attendance_link_active && $m->status === 'in_progress',
                     'attendance_token' => $m->attendance_token,
                     'started_at' => $m->started_at ? Carbon::parse($m->started_at)->format('d M Y') : null,
@@ -234,7 +241,7 @@ class MenteeDashboard extends Page
             $inProg = $mods->where('progress_status', 'in_progress')->count();
             $notStart = $mods->where('progress_status', 'not_started')->count();
             $exempted = $mods->where('exempted', true)->count();
-            $pending = $mods->where('attendance_open', true)->where('confirmed', false)->count();
+            $pending = $mods->where('attendance_open', true)->where('confirmed', false)->whereNull('previous_mentor')->count();
             $attended = $mods->where('confirmed', true)->count();
             $total = $mods->count();
             $pct = $total > 0 ? round(($done / $total) * 100) : 0;
@@ -341,6 +348,7 @@ class MenteeDashboard extends Page
         // ── 7. Suggested (open attendance, not yet confirmed) ────────────────
         $this->suggestedModules = $allModules
             ->filter(fn ($m) => $m['attendance_open'] && ! $m['confirmed'])
+            ->sortBy(fn ($m) => $m['previous_mentor'] !== null)
             ->take(3)
             ->values()
             ->toArray();

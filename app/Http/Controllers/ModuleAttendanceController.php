@@ -7,6 +7,7 @@ use App\Models\ClassModule;
 use App\Models\ClassParticipant;
 use App\Models\MenteeModuleProgress;
 use App\Models\User;
+use App\Services\PreviousAttendance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -122,6 +123,11 @@ class ModuleAttendanceController extends Controller {
                             ->with('info', 'You have already confirmed your attendance for this module.');
         }
 
+        if ($mentor = $this->previousMentor($userId, $module)) {
+            return redirect()->route('mentee.class.progress', ['class' => $class->id])
+                            ->with('info', "You previously attended this class under {$mentor}.");
+        }
+
         DB::transaction(function () use ($module, $class, $participant, $userId) {
             // 1. Create the module-level attendance record.
             //    class_module_id is REQUIRED — this is what the mentor's page queries.
@@ -195,6 +201,16 @@ class ModuleAttendanceController extends Controller {
             ]);
         }
 
+        if ($mentor = $this->previousMentor($user->id, $classModule)) {
+            return view('mentee.attendance-already-completed', [
+                'module' => $classModule,
+                'class' => $classModule->mentorshipClass,
+                'user' => $user,
+                'previousMentor' => $mentor,
+                'message' => "You previously attended this class under {$mentor}.",
+            ]);
+        }
+
         DB::transaction(function () use ($user, $classModule, $participant, &$progress) {
             ClassAttendance::create([
                 'class_id' => $classModule->mentorship_class_id,
@@ -230,6 +246,10 @@ class ModuleAttendanceController extends Controller {
             'progress' => $progress,
             'already_marked' => false,
         ]);
+    }
+
+    private function previousMentor(int $userId, ClassModule $module): ?string {
+        return app(PreviousAttendance::class)->mentorsByModule($userId, [$module])[$module->id] ?? null;
     }
 
     /**

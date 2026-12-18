@@ -51,6 +51,9 @@ class MenteeClassProgressController extends Controller
             ->pluck('class_module_id')
             ->toArray();
 
+        $previousMentors = app(\App\Services\PreviousAttendance::class)
+            ->mentorsByModule(Auth::id(), $class->classModules);
+
         // ── Module stats ───────────────────────────────────────────────────
         $totalCount = $moduleProgress->count();
         $completedCount = $moduleProgress->whereIn('status', ['completed', 'exempted'])->count();
@@ -135,6 +138,7 @@ class MenteeClassProgressController extends Controller
             'training',
             'moduleProgress',
             'confirmedModuleIds',
+            'previousMentors',
             'totalCount',
             'completedCount',
             'exemptedCount',

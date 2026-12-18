@@ -370,6 +370,11 @@
                                                 {{ $moduleName }}
                                             </span>
                                             @endif
+                                            @isset($previousMentors[$moduleId])
+                                                <p class="text-xs text-violet-600 dark:text-violet-400 mt-0.5 font-medium">
+                                                    Previously attended this class under {{ $previousMentors[$moduleId] }}
+                                                </p>
+                                            @endisset
                                             @if($classModule?->programModule?->parent)
                                                 <p class="text-xs text-brand-500 dark:text-brand-400 mt-0.5 font-medium">
                                                     {{ $classModule->programModule->parent->name }}
@@ -478,9 +483,15 @@
                                                     </svg>
                                                 </div>
                                                 <p class="text-sm text-slate-600 dark:text-slate-400 leading-snug">
-                                                    This module is in progress — confirm your attendance now.
+                                                    {{ isset($previousMentors[$moduleId]) ? 'You do not need to confirm attendance again.' : 'This module is in progress — confirm your attendance now.' }}
                                                 </p>
                                             </div>
+                                            @if(isset($previousMentors[$moduleId]))
+                                            <button type="button" disabled
+                                                    class="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-sm font-semibold cursor-not-allowed shrink-0 whitespace-nowrap">
+                                                Confirm Attendance
+                                            </button>
+                                            @else
                                             <a href="{{ route('module.attendance', ['token' => $token]) }}"
                                                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-semibold transition-all shadow-sm shrink-0 whitespace-nowrap">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -488,6 +499,7 @@
                                                 </svg>
                                                 Confirm Attendance
                                             </a>
+                                            @endif
                                         </div>
                                     @endif
 

@@ -25,6 +25,10 @@ class MenteeNextActionResolver
             ->get();
 
         $candidates = collect();
+        $previous = app(PreviousAttendance::class)->mentorsByModule(
+            $mentee->id,
+            $participants->flatMap(fn (ClassParticipant $p) => $p->mentorshipClass?->classModules ?? [])
+        );
 
         foreach ($participants as $participant) {
             $class = $participant->mentorshipClass;
@@ -45,7 +49,7 @@ class MenteeNextActionResolver
                     continue;
                 }
 
-                $candidate = $this->evaluateModule($participant, $classModule, $progress, $isEmonc);
+                $candidate = $this->evaluateModule($participant, $classModule, $progress, $isEmonc, isset($previous[$classModule->id]));
                 if ($candidate) {
                     $candidates->push($candidate);
                 }
@@ -72,7 +76,8 @@ class MenteeNextActionResolver
         ClassParticipant $participant,
         ClassModule $classModule,
         $progress,
-        bool $isEmonc
+        bool $isEmonc,
+        bool $attendedBefore
     ): ?array {
         $moduleName = $classModule->programModule?->name ?? 'this module';
         $moduleUrl = route('mentee.class.module', [
@@ -97,7 +102,7 @@ class MenteeNextActionResolver
             ->where('class_module_id', $classModule->id)
             ->exists();
 
-        if ($classModule->attendance_link_active && $classModule->status === 'in_progress' && ! $confirmed) {
+        if ($classModule->attendance_link_active && $classModule->status === 'in_progress' && ! $confirmed && ! $attendedBefore) {
             return [
                 'tier' => 2,
                 'label' => 'Confirm Attendance',

@@ -1012,12 +1012,17 @@ $cards = [
                             <div class="md-suggest-icon">📌</div>
                             <div>
                                 <div class="md-suggest-name">{{ $mod['name'] }}</div>
-                                <div style="font-size:11px;color:#94a3b8;">Attendance link is open</div>
+                                <div style="font-size:11px;color:#94a3b8;">{{ $mod['previous_mentor'] ? 'Previously attended this class under '.$mod['previous_mentor'] : 'Attendance link is open' }}</div>
                             </div>
+                            @if($mod['previous_mentor'])
+                            <button type="button" disabled class="md-attend-btn"
+                                    style="background:#cbd5e1;color:#64748b;cursor:not-allowed;box-shadow:none;">✓ Confirm</button>
+                            @else
                             <a href="{{ route('module.attend', ['token' => $mod['attendance_token']]) }}"
                                class="md-attend-btn">
                                 ✓ Confirm
                             </a>
+                            @endif
                         </div>
                 @endforeach
                     </div>
