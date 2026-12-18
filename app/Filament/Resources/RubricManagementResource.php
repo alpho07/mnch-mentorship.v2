@@ -28,7 +28,9 @@ class RubricManagementResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return auth()->check() && auth()->user()->can('view_any_rubric::management');
+        return auth()->check()
+            && ! auth()->user()->isMentorOnly()
+            && auth()->user()->can('view_any_rubric::management');
     }
 
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder

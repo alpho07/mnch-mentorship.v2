@@ -373,6 +373,13 @@ class User extends Authenticatable implements FilamentUser, \Filament\Models\Con
         return $this->hasRole(['super_admin', 'admin', 'division', 'national', 'division_lead', 'national_mentor_lead', 'newborn_child_admin', 'emonc_admin']);
     }
 
+    /** Holds a mentor role and no admin role. Used to trim the sidebar for mentors. */
+    public function isMentorOnly(): bool
+    {
+        return ! $this->hasRole(['super_admin', 'admin', 'newborn_child_admin', 'emonc_admin'])
+            && $this->roles->contains(fn ($role) => str_contains($role->name, 'mentor'));
+    }
+
     public function canCreateMentorships(): bool
     {
         return (bool) $this->can_create_mentorships;

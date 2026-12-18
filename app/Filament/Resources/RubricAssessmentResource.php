@@ -32,7 +32,9 @@ class RubricAssessmentResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return auth()->check() && auth()->user()->can('view_any_rubric::assessment');
+        return auth()->check()
+            && ! auth()->user()->isMentorOnly()
+            && auth()->user()->can('view_any_rubric::assessment');
     }
 
     public static function form(Form $form): Form

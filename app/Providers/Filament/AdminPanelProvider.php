@@ -114,9 +114,9 @@ class AdminPanelProvider extends PanelProvider
             )
             ->navigationGroups([
                 'Dashboards',
+                'Training Management',
                 'Rubric Management',
                 'Facility Assessment',
-                'Training Management',
                 'Indicator Catalog',
                 'knowledge Base',
                 'Reporting',
